@@ -12,15 +12,34 @@ import NoEncontrada from './paginas/NoEncontrada'
 import NuevaSerie from './paginas/NuevaSerie'
 import Registro from './paginas/Registro'
 
+const CLAVE_FAVORITAS = 'series-anime-favoritas'
+
+// Al cargar la página, recupera las favoritas guardadas (si hay)
+function leerFavoritasGuardadas(): number[] {
+  const guardadas = localStorage.getItem(CLAVE_FAVORITAS)
+  return guardadas ? JSON.parse(guardadas) : []
+}
+
 function App() {
-  const [favoritas, setFavoritas] = useState<number[]>([])
+  const [favoritas, setFavoritas] = useState<number[]>(leerFavoritasGuardadas)
+
+  // Cada cambio se guarda en localStorage, así sobreviven al recargar
+  function guardarFavoritas(nuevas: number[]) {
+    localStorage.setItem(CLAVE_FAVORITAS, JSON.stringify(nuevas))
+    setFavoritas(nuevas)
+  }
 
   function alternarFavorita(id: number) {
     if (favoritas.includes(id)) {
-      setFavoritas(favoritas.filter((favorita) => favorita !== id))
+      guardarFavoritas(favoritas.filter((favorita) => favorita !== id))
     } else {
-      setFavoritas([...favoritas, id])
+      guardarFavoritas([...favoritas, id])
     }
+  }
+
+  // Si se elimina una serie, deja de ser favorita (así el contador no la cuenta)
+  function quitarFavorita(id: number) {
+    guardarFavoritas(favoritas.filter((favorita) => favorita !== id))
   }
 
   return (
@@ -35,7 +54,7 @@ function App() {
           <Route path="series/nueva" element={<NuevaSerie />} />
           <Route path="series/:id/editar" element={<EditarSerie />} />
         </Route>
-        <Route path="series/:id" element={<DetalleSerie />} />
+        <Route path="series/:id" element={<DetalleSerie onEliminada={quitarFavorita} />} />
         <Route
           path="favoritos"
           element={<Favoritos favoritas={favoritas} onAlternarFavorita={alternarFavorita} />}

@@ -4,9 +4,13 @@ import { useAuth } from '../auth/sesion'
 import { NOMBRES_GENERO } from '../esquemas/serie.esquema'
 import { useFetch } from '../hooks/useFetch'
 import { usePedidoConToken } from '../hooks/usePedidoConToken'
-import { API_URL, type ErrorApi, type Serie } from '../tipos/api'
+import { API_URL, ERROR_CONEXION, type ErrorApi, type Serie } from '../tipos/api'
 
-function DetalleSerie() {
+interface DetalleSerieProps {
+  onEliminada: (id: number) => void
+}
+
+function DetalleSerie({ onEliminada }: DetalleSerieProps) {
   const { id } = useParams() // /series/3 → id = '3' (siempre texto)
   const navigate = useNavigate()
   const { sesion } = useAuth()
@@ -19,7 +23,14 @@ function DetalleSerie() {
     if (!data || !confirm(`¿Seguro que querés eliminar "${data.titulo}"?`)) return
     setBorrando(true)
     setErrorBorrar(null)
-    const respuesta = await pedir(`/series/${id}`, 'DELETE')
+    let respuesta: Response
+    try {
+      respuesta = await pedir(`/series/${id}`, 'DELETE')
+    } catch {
+      setErrorBorrar(ERROR_CONEXION) // La API está apagada
+      setBorrando(false)
+      return
+    }
     if (respuesta.status === 401) return // usePedidoConToken ya mandó al login
     if (!respuesta.ok) {
       const cuerpo: ErrorApi = await respuesta.json()
@@ -27,6 +38,7 @@ function DetalleSerie() {
       setBorrando(false)
       return
     }
+    onEliminada(data.id) // Si era favorita, la saca de la lista
     navigate('/', { replace: true }) // 204: la serie ya no existe, volvemos al catálogo
   }
 

@@ -9,7 +9,7 @@ interface FavoritosProps {
 }
 
 function Favoritos({ favoritas, onAlternarFavorita }: FavoritosProps) {
-  const { data, cargando, error } = useFetch<Pagina<Serie>>(`${API_URL}/series?limite=50`)
+  const { data, cargando, error, reintentar } = useFetch<Pagina<Serie>>(`${API_URL}/series?limite=50`)
 
   const series = data?.items ?? []
   const marcadas = series.filter((serie) => favoritas.includes(serie.id))
@@ -17,7 +17,14 @@ function Favoritos({ favoritas, onAlternarFavorita }: FavoritosProps) {
   return (
     <Seccion titulo={`Tus favoritas (${marcadas.length})`}>
       {cargando && <p>Cargando series...</p>}
-      {error && <p>{error}</p>}
+      {error && (
+        <p>
+          {error}{' '}
+          <button type="button" onClick={reintentar}>
+            Reintentar
+          </button>
+        </p>
+      )}
       {!cargando && !error && (
         <ListaSeries
           series={marcadas}

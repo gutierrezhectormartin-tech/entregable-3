@@ -1,9 +1,10 @@
-function Footer() {
-  const anio = new Date().getFullYear()
+// Se calcula una vez al cargar la app, no en cada render
+const ANIO = new Date().getFullYear()
 
+function Footer() {
   return (
     <footer>
-      <p>© {anio} Series Anime · Entregable 3 · Curso Fullstack BIOS</p>
+      <p>© {ANIO} Series Anime · Entregable 3 · Curso Fullstack BIOS</p>
     </footer>
   )
 }

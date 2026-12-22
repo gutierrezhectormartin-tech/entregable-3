@@ -51,6 +51,11 @@ VITE_API_URL=http://localhost:3000/api
 Además: registro (`POST /api/auth/register`), login (`POST /api/auth/login`), favoritas, búsqueda por título,
 filtro por género (lo resuelve la API) y vista grid o lista.
 
+Las favoritas se guardan en `localStorage` (siguen ahí al recargar) y, al eliminar una serie, sale de la lista.
+
+Si la API está apagada, cada pantalla muestra "No se pudo conectar con la API" en vez de quedarse en blanco,
+y los listados tienen un botón **Reintentar**.
+
 Los formularios usan **React Hook Form + Zod**, con el mismo esquema que valida la API
 (`src/esquemas/serie.esquema.ts`). Si la API igual responde un error, el mensaje general aparece abajo
 del formulario y cada error de campo (`detalles.fieldErrors`) aparece debajo de su campo.

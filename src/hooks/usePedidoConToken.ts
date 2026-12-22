@@ -23,10 +23,7 @@ export function usePedidoConToken() {
 
     if (respuesta.status === 401) {
       logout()
-      navigate('/login', {
-        replace: true,
-        state: { desde: location.pathname, aviso: 'Tu sesión venció. Volvé a iniciar sesión.' },
-      })
+      navigate('/login', { replace: true, state: { desde: location.pathname } })
     }
     return respuesta
   }

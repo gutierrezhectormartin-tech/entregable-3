@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
+import { useAuth } from '../auth/sesion'
 import { esquemaRegistro, type DatosRegistro } from '../esquemas/auth.esquema'
-import { API_URL } from '../tipos/api'
+import { API_URL, ERROR_CONEXION } from '../tipos/api'
 
 function Registro() {
   const navigate = useNavigate()
+  const { sesion } = useAuth()
   const {
     register,
     handleSubmit,
@@ -13,18 +15,32 @@ function Registro() {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(esquemaRegistro) })
 
+  // Con sesión iniciada no hace falta crear otra cuenta
+  if (sesion) return <Navigate to="/" replace />
+
   async function crearCuenta(datos: DatosRegistro) {
-    const respuesta = await fetch(`${API_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
-    })
-    if (!respuesta.ok) {
-      const cuerpo: { error: string } = await respuesta.json()
-      setError('root.servidor', { message: cuerpo.error }) // 409 si el email ya existe
+    let respuesta: Response
+    try {
+      respuesta = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos),
+      })
+    } catch {
+      setError('root.servidor', { message: ERROR_CONEXION }) // La API está apagada
       return
     }
-    navigate('/login') // 201: la cuenta existe, ahora a iniciar sesión
+    if (!respuesta.ok) {
+      // 409: el email ya existe · 429: demasiados intentos · 400: datos inválidos
+      const cuerpo = await respuesta.json()
+      setError('root.servidor', { message: cuerpo.error ?? 'No se pudo crear la cuenta' })
+      for (const [campo, mensajes] of Object.entries(cuerpo.detalles?.fieldErrors ?? {})) {
+        setError(campo as keyof DatosRegistro, { message: (mensajes as string[])[0] })
+      }
+      return
+    }
+    // 201: la cuenta existe, ahora a iniciar sesión
+    navigate('/login', { state: { mensaje: 'Cuenta creada. Ya podés iniciar sesión.' } })
   }
 
   return (
@@ -42,7 +58,7 @@ function Registro() {
       {errors.password && <p className="error">{errors.password.message}</p>}
       {errors.root?.servidor && <p className="error">{errors.root.servidor.message}</p>}
       <button type="submit" disabled={isSubmitting}>
-        Crear cuenta
+        {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
       </button>
     </form>
   )

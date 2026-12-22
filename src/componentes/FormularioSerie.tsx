@@ -7,7 +7,7 @@ import {
   NOMBRES_GENERO,
   type SerieEntrada,
 } from '../esquemas/serie.esquema'
-import { API_URL, type ErrorApi, type Estudio, type Lista } from '../tipos/api'
+import { API_URL, ERROR_CONEXION, type ErrorApi, type Estudio, type Lista } from '../tipos/api'
 
 interface FormularioSerieProps {
   titulo: string
@@ -35,7 +35,13 @@ function FormularioSerie({
   } = useForm({ resolver: zodResolver(esquemaSerie), defaultValues: valoresIniciales })
 
   async function guardar(datos: SerieEntrada) {
-    const respuesta = await onEnviar(datos)
+    let respuesta: Response
+    try {
+      respuesta = await onEnviar(datos)
+    } catch {
+      setError('root.servidor', { message: ERROR_CONEXION }) // La API está apagada
+      return
+    }
     if (respuesta.status === 401) return // usePedidoConToken ya mandó al login
 
     if (!respuesta.ok) {

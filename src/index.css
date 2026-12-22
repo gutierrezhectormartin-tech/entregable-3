@@ -148,3 +148,9 @@ footer {
   color: #d6457a;
   font-size: 14px;
 }
+
+.mensaje-ok {
+  margin: 0;
+  color: #2e9e6b;
+  font-size: 14px;
+}
